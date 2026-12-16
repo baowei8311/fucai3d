@@ -17,6 +17,13 @@
   #tabbar .tab:hover { color: var(--text); }
   #tabbar .tab.on { color: var(--accent); background: var(--panel); border-color: var(--grid);
                     font-weight: 700; box-shadow: inset 0 2px 0 var(--accent); }
+  /* 标签拖动排序 */
+  #tabbar .tab.dragging { background: #fff; color: var(--accent); font-weight: 700;
+                          border: 1px solid var(--accent); border-radius: 4px;
+                          box-shadow: 0 8px 22px rgba(20,50,110,.28); opacity: .95; cursor: grabbing; }
+  #tabbar .tabPh { flex: 0 0 auto; align-self: center; height: 26px; border: 1px dashed var(--accent);
+                   border-radius: 4px; background: #EEF4FF; }
+  body.tabdrag, body.tabdrag * { cursor: grabbing !important; user-select: none !important; }
   .page { flex: 1; min-height: 0; display: none; }
   .page.on { display: block; }
   .page.scroll { overflow: auto; padding: 22px 26px; }
@@ -523,6 +530,7 @@
   #rightBody { position: relative; }
   #lines { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 2; }
   #chain { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 6; }
+  #autoline { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 7; }
   #rowsLayer { position: absolute; left: 0; top: 0; }
   .row { position: absolute; left: 0; display: flex; }
   .c { display: flex; align-items: center; justify-content: center; position: relative;
@@ -892,8 +900,92 @@
   .bdDet b { color: var(--accent); }
   .bdScore { width: 52px; flex: 0 0 52px; text-align: right; font: 700 11.5px Consolas, monospace; color: var(--accent); }
   .bdFlag { width: 52px; flex: 0 0 52px; text-align: right; font-size: 11px; }
-  .bdFlag .tg { display: inline-block; padding: 1px 7px; border-radius: 9px; background: #E7F4EC; color: #2E7D5B; font-weight: 700; }  #toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: rgba(0,0,0,.8);
+  .bdFlag .tg { display: inline-block; padding: 1px 7px; border-radius: 9px; background: #E7F4EC; color: #2E7D5B; font-weight: 700; }  /* ===== 数据整理 / 备注记录 ===== */
+  #pgDZ { padding: 18px 22px 24px; overflow: auto; }
+  #pgDZ .dzHead { display: flex; align-items: baseline; gap: 12px; }
+  #pgDZ .dzHead em, #pgOmit .dzHead em { font-style: normal; font-size: 12px; color: var(--muted); }
+  .notePanel { margin-top: 16px; background: var(--card); border: 1px solid var(--grid); border-radius: 6px; overflow: hidden; }
+  .notePanel .nhead { display: flex; align-items: center; gap: 10px; padding: 11px 16px;
+                      border-bottom: 1px solid var(--grid); background: var(--headBg); }
+  .notePanel .nhead b { font-size: 14px; }
+  .notePanel .nhead em { font-style: normal; font-size: 11.5px; color: var(--muted); }
+  .notePanel .nhead .r { margin-left: auto; display: flex; gap: 8px; }
+  .notePanel .nhead .r .btn { font-size: 11.5px; padding: 3px 11px; }
+  .noteRow { display: flex; align-items: flex-start; gap: 14px; padding: 13px 16px;
+             border-bottom: 1px solid var(--grid); position: relative; }
+  .noteRow:last-child { border-bottom: none; }
+  .noteRow.fresh { background: #F6FBF8; box-shadow: inset 3px 0 0 var(--accent); }
+  .noteRow .tm { font-size: 11.5px; color: var(--muted); width: 112px; flex: none;
+                 padding-top: 2px; font-family: Consolas, monospace; }
+  .noteRow .src { flex: none; font-size: 10.5px; font-weight: 700; padding: 1px 8px; border-radius: 8px;
+                  background: #EAF0F6; color: #3D5A73; margin-top: 1px; white-space: nowrap; }
+  .noteRow p { flex: 1; font-size: 13px; line-height: 1.85; white-space: pre-wrap; word-break: break-word; }
+  .noteRow .del { flex: none; font-size: 11.5px; color: var(--muted); cursor: pointer; padding-top: 3px; }
+  .noteRow .del:hover { color: #C0392B; }
+  .noteRow .newt { flex: none; font-size: 10px; font-weight: 700; color: var(--accent); padding-top: 4px; }
+  .noteEmpty { padding: 40px 16px; text-align: center; color: var(--muted); font-size: 12.5px; line-height: 2.1; }
+  /* 数据遗漏页（整页，不弹窗） */
+  #pgOmit { padding: 0; overflow: hidden; }
+  #pgOmit.on { display: flex; flex-direction: column; }
+  #pgOmit .dzHead { padding: 14px 18px 6px; display: flex; align-items: baseline; gap: 12px; }
+  #pgOmit .omBody { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0 8px 10px; }
+  #pgOmit .om-card { margin: 0; }
+  #pgOmit .om-top { padding: 6px 10px 8px; }
+  #pgOmit .om-vals { padding: 0 10px 8px; }
+  #pgOmit .om-stats { margin: 0 10px 10px; }
+  /* 冷热号查找页（整页，不弹窗） */
+  #pgHot { padding: 0; overflow: hidden; }
+  #pgHot.on { display: flex; flex-direction: column; }
+  #pgHot .dzHead { padding: 14px 18px 0; display: flex; align-items: baseline; gap: 12px; }
+  #pgHot .hotBody { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0 8px 12px; }
+  #pgHot .hot { overflow: auto; }
+  /* 随手记：跟着鼠标的小笔 */
+  #ntFab { position: fixed; right: 22px; bottom: 22px; width: 36px; height: 36px; padding: 0; border-radius: 50%;
+           display: flex; align-items: center; justify-content: center; z-index: 530;
+           background: #2E6BE6; color: #fff; border: 1px solid #245BC9; cursor: pointer;
+           box-shadow: 0 4px 12px rgba(20,50,110,.32); user-select: none; }
+  #ntFab:hover { background: #2A62D6; }
+  #ntFab svg { width: 18px; height: 18px; display: block; }
+  #ntWin { position: fixed; left: 0; top: 0; width: 326px; background: var(--card);
+           border: 1px solid var(--grid); border-radius: 7px; box-shadow: 0 16px 40px rgba(0,0,0,.26);
+           z-index: 540; display: none; overflow: hidden; }
+  #ntWin.on { display: block; }
+  #ntWin .nh { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--headBg);
+               border-bottom: 1px solid var(--grid); font-size: 12.5px; font-weight: 700;
+               cursor: move; user-select: none; }
+  #ntWin .nh .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  #ntWin .nh .tgt { margin-left: auto; font-weight: 400; font-size: 11.5px; color: var(--muted); }
+  #ntWin .nh .x { cursor: pointer; color: var(--muted); padding: 0 4px; }
+  #ntWin .nb { padding: 9px 10px 8px; }
+  #ntWin textarea { width: 100%; height: 86px; box-sizing: border-box; resize: none; outline: none;
+                    background: var(--headBg); border: 1px solid var(--grid); border-radius: 4px;
+                    padding: 8px 9px; color: var(--text); font: 12.5px/1.7 宋体, Microsoft YaHei; }
+  #ntWin textarea:focus { border-color: var(--accent); }
+  #ntWin .nf { display: flex; align-items: center; gap: 8px; padding: 0 10px 9px; }
+  #ntWin .nf .cnt { font-size: 11px; color: var(--muted); margin-right: auto; }
+  #ntWin .hint { font-size: 11px; color: var(--muted); padding: 0 10px 9px; }
+  #toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: rgba(0,0,0,.8);
            color: #fff; padding: 8px 16px; border-radius: 4px; opacity: 0; transition: .25s; pointer-events: none; z-index: 300; }
+
+  /* ===== 和值跨度表 ===== */
+  #pgSpan { padding: 16px 20px 22px; }
+  #pgSpan .spHead { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  #pgSpan .spHead .t { font-size: 16px; font-weight: 700; padding-left: 10px; border-left: 3px solid var(--accent); }
+  #pgSpan .spHead .s { font-size: 11.5px; color: var(--muted); }
+  #pgSpan .spWrap { border: 1px solid var(--grid); border-radius: 4px; overflow: hidden; background: var(--panel); }
+  #spTbl { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  #spTbl th, #spTbl td { border: 1px solid var(--grid); text-align: center; }
+  #spTbl .grp { height: 34px; font-size: 12.5px; font-weight: 700; letter-spacing: .5px; color: #3b4657; }
+  #spTbl .hv { height: 28px; font-size: 11px; font-weight: 700; color: #3b4657; background: var(--headBg); }
+  #spTbl .spanH { width: 52px; background: var(--headBg); font-size: 11.5px; font-weight: 700; color: #3b4657; }
+  #spTbl td.cell { padding: 3px 2px; vertical-align: middle; }
+  #spTbl td.cell span { display: block; font: 9.5px/1.45 Consolas, Microsoft YaHei; letter-spacing: .2px; color: #2f3846; }
+  #spTbl .corner { width: 64px; position: relative; background: var(--headBg); padding: 0; }
+  #spTbl .corner .ln { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #spTbl .corner i { position: absolute; font-style: normal; font-size: 12px; line-height: 1; font-weight: 700; color: #000; letter-spacing: 1px; }
+  #spTbl .corner i.hv2 { right: 8px; top: 8px; }
+  #spTbl .corner i.sp2 { left: 8px; bottom: 8px; }
+  #pgSpan .spFoot { margin-top: 10px; font-size: 11px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -904,6 +996,10 @@
   <div class="tab" data-pg="pgPick" onclick="switchPage('pgPick')">精选分析</div>
   <div class="tab" data-pg="pgTail" onclick="switchPage('pgTail')">末端相似分析</div>
   <div class="tab" data-pg="pgAIX" onclick="switchPage('pgAIX');aixInit();">AI 智能分析</div>
+  <div class="tab" data-pg="pgDZ" onclick="switchPage('pgDZ')">数据整理</div>
+  <div class="tab" data-pg="pgOmit" onclick="switchPage('pgOmit');omPageOpen();">数据遗漏</div>
+  <div class="tab" data-pg="pgHot" onclick="switchPage('pgHot')">冷热号查找</div>
+  <div class="tab" data-pg="pgSpan" onclick="switchPage('pgSpan');spRender();">和值跨度表</div>
 </div>
 
 <div class="page on" id="pgData">
@@ -947,7 +1043,7 @@
       <div id="stage">
         <div id="wrap">
           <div id="left"><div id="leftHead"></div><div id="leftBody"><div id="leftRows"></div></div></div>
-          <div id="right"><div id="rightHead"></div><div id="rightBody"><svg id="lines"></svg><div id="rowsLayer"></div><svg id="chain"></svg></div></div>
+          <div id="right"><div id="rightHead"></div><div id="rightBody"><svg id="lines"></svg><div id="rowsLayer"></div><svg id="chain"></svg><svg id="autoline"></svg></div></div>
         </div>
       </div>
     </div>
@@ -1091,6 +1187,32 @@
 </div>
 
 <div id="mask"><div class="dlg" id="dlg"></div></div>
+<div class="page" id="pgDZ">
+  <div class="dzHead"><div class="pageTitle">数据整理</div><em>随手记发来的备注都收在这里</em></div>
+  <div class="notePanel">
+    <div class="nhead"><b>备注记录</b><em id="noteCnt">共 0 条 · 只存本机，刷新不丢</em>
+      <span class="r"><button class="btn ghost" id="noteExp">导出 txt</button>
+      <button class="btn ghost" id="noteClear">清空</button></span></div>
+    <div id="noteList"></div>
+  </div>
+</div>
+
+<div class="page" id="pgOmit"></div>
+
+<div class="page" id="pgHot"></div>
+
+<div class="page scroll" id="pgSpan"><div id="spBody"></div></div>
+
+<div id="ntFab"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></div>
+<div id="ntWin">
+  <div class="nh"><span class="dot"></span><span>随手记</span>
+    <span class="tgt">目标：数据整理 · 备注</span><span class="x" id="ntX">×</span></div>
+  <div class="nb"><textarea id="ntText" maxlength="200" placeholder="记一句：哪一期、看到什么、明天要核什么"></textarea></div>
+  <div class="nf"><span class="cnt" id="ntCnt">0 / 200</span>
+    <button class="btn ghost" id="ntClear2">清空</button><button class="btn" id="ntSend">发送</button></div>
+  <div class="hint">点页面任意处移动 · 拖标题栏固定位置</div>
+</div>
+
 <div id="toast"></div>
 
 <script>
@@ -1219,11 +1341,12 @@ const DIAG_FIELDS = [
   {key:'normal',     label:'斜连',         opts:['请选择','两连','三连','四连以上']},
   {key:'odd',        label:'奇数斜连',     opts:['请选择','两连','三连','四连以上']},
   {key:'even',       label:'偶数斜连',     opts:['请选择','两连','三连','四连以上']},
-  {key:'gap_normal', label:'隔期斜连',     opts:['请选择','隔一期','隔两期','隔三期']},
-  {key:'gap_odd',    label:'隔期奇数斜连', opts:['请选择','隔一期','隔两期','隔三期']},
-  {key:'gap_even',   label:'隔期偶数斜连', opts:['请选择','隔一期','隔两期','隔三期']},
+  {key:'gap_normal', label:'隔期斜连',     opts:['请选择','隔一期','隔两期','隔三期','隔四期','隔五期','隔六期','隔七期']},
+  {key:'gap_odd',    label:'隔期奇数斜连', opts:['请选择','隔一期','隔两期','隔三期','隔四期','隔五期','隔六期','隔七期']},
+  {key:'gap_even',   label:'隔期偶数斜连', opts:['请选择','隔一期','隔两期','隔三期','隔四期','隔五期','隔六期','隔七期']},
 ];
-const DIAG_BUCKET = {'两连':'2','三连':'3','四连以上':'4','隔一期':'1','隔两期':'2','隔三期':'3'};
+const DIAG_BUCKET = {'两连':'2','三连':'3','四连以上':'4',
+                     '隔一期':'1','隔两期':'2','隔三期':'3','隔四期':'4','隔五期':'5','隔六期':'6','隔七期':'7'};
 let diagSel = {normal:'', odd:'', even:'', gap_normal:'', gap_odd:'', gap_even:''};
 let diagMarks = new Map();   // term -> Set(digit)
 let diagChains = [];         // [{kind, pts:[{t, d}]}]
@@ -1389,6 +1512,115 @@ function drawChain(){
   }
   pts.forEach(p=>{
     out += `<circle cx="${p.x}" cy="${p.y}" r="${R_ANY+3}" fill="none" stroke="${C.focus}" stroke-width="3"/>`;
+  });
+  el.innerHTML = out;
+}
+
+/* ===== 预选号码自动斜连（百/十/个位各自判定） ===== */
+const AUTO_POS = {bai:'b', shi:'s', ge:'g'};
+const AUTO_SEC = {bai:0, shi:1, ge:2};
+const AUTO_LABEL = {bai:'百位', shi:'十位', ge:'个位'};
+const AUTO_PAL = ['#E23B2E','#1E7BD6','#8A4BD6','#0E9F6E','#D97706','#C2185B'];
+let autoLinks = [];
+
+function computeAutoLinks(){
+  autoLinks = [];
+  if (view !== 'basic' || !ROWS.length) return;
+  const cands = [];
+  for (let k=1;k<=CANDIDATE_ROWS;k++){
+    const slot = guess['__cand_'+k];
+    if (!slot) continue;
+    Object.keys(AUTO_POS).forEach(pos=>{
+      const m = slot[pos];
+      if (!m) return;
+      Object.keys(m).forEach(ns=>{
+        const n = Number(ns);
+        if (n >= 0 && n <= 9) cands.push({row:k-1, pos:pos, n:n});
+      });
+    });
+  }
+  cands.forEach(c=>{
+    const i0 = ROWS.length + c.row;
+    const col = AUTO_POS[c.pos];
+    let best = null;
+    for (let g=1; g<=8; g++){
+      for (let si=0; si<2; si++){
+        const step = si ? 2 : 1;
+        for (let di=0; di<2; di++){
+          const dir = di ? -1 : 1;
+          const pts = [{i:i0, d:c.n}];
+          let i = i0, cur = c.n;
+          for(;;){
+            const j = i - g;
+            if (j < 0) break;
+            const nd = cur - dir*step;
+            if (nd < 0 || nd > 9) break;
+            if (ROWS[j][col] !== nd) break;
+            pts.unshift({i:j, d:nd}); i = j; cur = nd;
+          }
+          if (pts.length < 3) continue;
+          if (!best || pts.length > best.pts.length ||
+              (pts.length === best.pts.length && g < best.g)){
+            best = {pos:c.pos, n:c.n, g:g, step:step, dir:dir, pts:pts};
+          }
+        }
+      }
+    }
+    if (best) autoLinks.push(best);
+  });
+}
+
+function autoLabel(lk){
+  const gap = lk.g - 1;
+  const head = gap === 0 ? '' : ('隔' + gap + '期·');
+  let kind;
+  if (lk.step === 2){
+    kind = lk.pts.every(p => p.d % 2 === 1) ? '奇数斜连' : '偶数斜连';
+  } else {
+    kind = lk.dir > 0 ? '顺子' : '倒顺子';
+  }
+  return head + kind + '（' + lk.pts.length + '连）';
+}
+
+function drawAutoLinks(){
+  const el = $('autoline');
+  if (!el) return;
+  computeAutoLinks();
+  const H = (viewRows.length + CANDIDATE_ROWS) * CH;
+  el.setAttribute('width', RIGHTW); el.setAttribute('height', H);
+  el.style.width = RIGHTW+'px'; el.style.height = H+'px';
+  if (!autoLinks.length){ el.innerHTML = ''; return; }
+  const pos = new Map(); viewData().forEach((r,i)=>pos.set(r.t, i));
+  let out = '';
+  autoLinks.forEach((lk, idx)=>{
+    const color = AUTO_PAL[idx % AUTO_PAL.length];
+    const pts = [];
+    lk.pts.forEach(p=>{
+      const t = p.i < ROWS.length ? ROWS[p.i].t : ('__cand_' + (p.i - ROWS.length + 1));
+      const vi = pos.get(t);
+      if (vi === undefined) return;
+      pts.push({x:(AUTO_SEC[lk.pos]*10 + p.d)*CW + CW/2, y: vi*CH + CH/2, cand: p.i >= ROWS.length});
+    });
+    if (pts.length < 2) return;
+    for (let i=0;i<pts.length-1;i++){
+      const a = pts[i], b = pts[i+1];
+      const dx = b.x-a.x, dy = b.y-a.y, dist = Math.hypot(dx,dy);
+      if (dist < 1) continue;
+      const ux = dx/dist, uy = dy/dist;
+      const ga = (a.cand ? 12 : 9) + 5;   /* 让开圆圈，线只画到圈外 */
+      const gb = (b.cand ? 12 : 9) + 5;
+      if (dist <= ga + gb) continue;
+      out += `<line x1="${(a.x+ux*ga).toFixed(1)}" y1="${(a.y+uy*ga).toFixed(1)}"`+
+             ` x2="${(b.x-ux*gb).toFixed(1)}" y2="${(b.y-uy*gb).toFixed(1)}"`+
+             ` stroke="${color}" stroke-width="3" stroke-linecap="round"/>`;
+    }
+    pts.forEach((p,i)=>{
+      const last = (i === pts.length-1) && p.cand;
+      out += `<circle cx="${p.x}" cy="${p.y}" r="${last?12:9}" fill="none" stroke="${color}" stroke-width="${last?3.4:2.4}"/>`;
+    });
+    const lp = pts[pts.length-1];
+    out += `<text x="${lp.x+15}" y="${lp.y+4}" fill="${color}" font-size="12" font-family="Microsoft YaHei"`+
+           ` paint-order="stroke" stroke="#ffffff" stroke-width="3.5">${autoLabel(lk)}</text>`;
   });
   el.innerHTML = out;
 }
@@ -1795,6 +2027,7 @@ function paint(){
   leftRows.innerHTML = L;
   rowsLayer.innerHTML = R;
   drawChain();
+  drawAutoLinks();
   statusLine();
 }
 right.addEventListener('scroll', ()=>{ if(!ticking){ ticking=true; requestAnimationFrame(paint); } }, {passive:true});
@@ -1865,6 +2098,8 @@ const NAV_ACTIONS = {
   find_tail:  {label:'和尾查找',     run:()=>openFind('tail')},
   find_span:  {label:'总跨度查找',   run:()=>openFind('span')},
   find_bs:    {label:'百十跨度查找', run:()=>openFind('bs')},
+  note:       {label:'数据整理页',   run:()=>switchPage('pgDZ')},
+  ompage:     {label:'数据遗漏页',   run:()=>openOmission()},
   help:       {label:'帮助说明',     run:()=>openHelp()}
 };
 const DEFAULT_NAV = [
@@ -3806,9 +4041,7 @@ function omUndoInsert(){
 }
 
 /* 打开窗口 */
-function openOmission(){
-  OM.matches = []; OM.curMatch = -1; OM.snapshot = null; OM.drag = null;
-  const html = `<div class="dlgHead">数据遗漏<span class="x">×</span></div>
+function omHTML(){ return `
     <div class="om-top">
       <div class="om-kinds" id="omKinds">
         ${OM_KINDS.map(it=>`<button data-k="${it.k}">${it.name}</button>`).join('')}
@@ -3850,11 +4083,10 @@ function openOmission(){
           <div class="om-sf"><span class="om-lbl">点击结果即可定位</span><button class="om-act" id="omSClose">关闭</button></div>
         </div>
       </div>
-    </div>`;
+    </div>`; }
 
-  const d = dlg(html, dd=>{
-    /* 值按钮（胆码/跨度/和值尾 0-9；和值 0-27）按当前类别重建 */
-    const buildValBtns = ()=>{
+function omMount(dd){
+    /* 值按钮（胆码/跨度/和值尾 0-9；和值 0-27）按当前类别重建 */    const buildValBtns = ()=>{
       const box = $('omDigits'); if (!box) return;
       const max = omValMax(OM.kind);
       box.classList.toggle('sum28', max > 9);
@@ -3973,13 +4205,27 @@ function openOmission(){
     });
     cv.addEventListener('mouseleave', omTipHide);
     cv.addEventListener('dblclick', omResetView);
-  }, { keepOpen:true });
-  d.classList.add('omd');
-  $('mask').classList.add('omdTop');
+}
+
+/* 数据遗漏：整页挂载（顶部标签与左栏入口都走这里，逻辑不变） */
+function omMountPage(){
+  const pg = $('pgOmit'); if (!pg) return;
+  OM.matches = []; OM.curMatch = -1; OM.snapshot = null; OM.drag = null;
+  if (pg.dataset.ready !== '1'){
+    pg.innerHTML = '<div class="dzHead"><div class="pageTitle">数据遗漏</div>'
+      + '<em>按胆码 / 跨度 / 和值 / 和值尾看遗漏走势</em></div>'
+      + '<div class="omBody">' + omHTML() + '</div>';
+    omMount(pg);
+    pg.dataset.ready = '1';
+  }
   omLoadFull();
   omStyle();
   requestAnimationFrame(()=>{ omResetView(); });
-  setTimeout(()=>{ if (!OM.geo) omResetView(); }, 80);
+  setTimeout(()=>{ if (!OM.geo) omResetView(); else omRender(); }, 80);
+}
+function openOmission(){
+  switchPage('pgOmit');
+  setTimeout(()=>{ try{ omMountPage(); }catch(e){} }, 20);
 }
 
 /* ================= 九宫格 ================= */
@@ -4393,8 +4639,7 @@ function hotCalc(){
   const total = rows.length * hotPick(rows[0] || {}, HOT.pos).length;
   return { rows, cnt, cur, mx, total, avg: total / 10 };
 }
-function openHot(){
-  dlg(`<div class="dlgHead">冷热号查找<span class="x">×</span></div>
+function hotHTML(){ return `
   <div class="hot">
     <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
       <span style="font-size:12px;font-weight:700">统计期数</span>
@@ -4419,10 +4664,11 @@ function openHot(){
       <span class="hotSum" id="hotSum"></span>
       <div class="hotSeg">
         <button id="hotCopy">复制冷热号</button>
-        <button id="hotClose" style="background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700">关闭</button>
       </div>
     </div>
-  </div>`, d=>{
+  </div>`; }
+
+function hotMount(d){
     d.querySelectorAll('#hotN button').forEach(b=> b.onclick = ()=>{
       HOT.n = b.dataset.k === 'all' ? 'all' : +b.dataset.k;
       HOT.from = ''; HOT.to = '';
@@ -4446,7 +4692,6 @@ function openHot(){
       d.querySelectorAll('#hotP button').forEach(x=> x.classList.toggle('on', x === b));
       hotPaint();
     });
-    $('hotClose').onclick = ()=> closeDlg();
     $('hotCopy').onclick = ()=>{
       const { cnt, avg } = hotCalc();
       const tagOf = v=> v >= avg*1.15 ? 'hot' : (v <= avg*0.85 ? 'cold' : 'warm');
@@ -4458,9 +4703,23 @@ function openHot(){
       else g9CopyFallback(txt, done);
     };
     hotPaint();
-  }, { keepOpen:true });
-  $('dlg').classList.add('hotd');
-  $('mask').classList.remove('omdTop');
+}
+
+/* 冷热号查找：整页挂载（顶部标签与左栏入口都走这里，逻辑不变） */
+function hotMountPage(){
+  const pg = $('pgHot'); if (!pg) return;
+  if (pg.dataset.ready !== '1'){
+    pg.innerHTML = '<div class="dzHead"><div class="pageTitle">冷热号查找</div>'
+      + '<em>按位置看号码冷热，可限定起止期号</em></div>'
+      + '<div class="hotBody">' + hotHTML() + '</div>';
+    hotMount(pg);
+    pg.dataset.ready = '1';
+  }
+  hotPaint();
+}
+function openHot(){
+  switchPage('pgHot');
+  setTimeout(()=>{ try{ hotMountPage(); }catch(e){} }, 20);
 }
 /* 在主走势图里定位到某一期：必要时把视图扩到包含该期，并滚到中间 */
 function hotLocate(term){
@@ -5154,6 +5413,8 @@ function switchPage(id){
   document.querySelectorAll('.page').forEach(p=> p.classList.toggle('on', p.id === id));
   if (id === 'pgData') setTimeout(()=>{ try{ rebuild(); }catch(e){} }, 30);
   if (id === 'pgTail') setTimeout(()=>{ try{ tailRender(); }catch(e){} }, 30);
+  if (id === 'pgOmit') setTimeout(()=>{ try{ omMountPage(); }catch(e){} }, 30);
+  if (id === 'pgHot') setTimeout(()=>{ try{ hotMountPage(); }catch(e){} }, 30);
 }
 
 function openIQ(){
@@ -6160,7 +6421,7 @@ function openHelp(){
   遗漏数字＝到该期为止连续未开出的期数，按全部历史累计。<br>
   <b>和值走势</b>：和值 0-27 共 28 列 + 和尾 0-9。<br>
   <b>跨度走势</b>：总跨度、跨度大小、跨度奇偶、跨度质合、除3取余、百十跨度。<br>
-  <b>斜连规则</b>：顶部六个下拉，三张走势图都能用。斜连＝相邻数字差 1（如 2-3-4）；奇数斜连＝1-3-5；偶数斜连＝0-2-4；隔期斜连＝跳过若干期的斜连，隔期奇/偶同理。档位：两连/三连/四连以上，隔期类为隔一期/两期/三期。命中点填蓝色。选中档位后，在蓝色圆圈上单击某个号码，会把这条斜连用青线连起来并给每个点套青圈（如三连 6-7-8 点 7 就连 6、7、8），再点一次取消。<br>
+  <b>斜连规则</b>：顶部六个下拉，三张走势图都能用。斜连＝相邻数字差 1（如 2-3-4）；奇数斜连＝1-3-5；偶数斜连＝0-2-4；隔期斜连＝跳过若干期的斜连，隔期奇/偶同理。档位：两连/三连/四连以上，隔期类为隔一期到隔七期。命中点填蓝色。选中档位后，在蓝色圆圈上单击某个号码，会把这条斜连用青线连起来并给每个点套青圈（如三连 6-7-8 点 7 就连 6、7、8），再点一次取消。<br>
   基础走势按号码分布里的号码做序列；和值走势按和尾（和值个位）做序列，只标在和尾分布；跨度走势按每期总跨度做序列。待选行上的预选球同样参与斜连判定（基础按号码分布、和值按和尾、跨度按总跨度），命中后同样变蓝并随之连线。<br>
   预选：在表格最下面的待选行上，左键单击＝红球、再单击取消；右键单击＝青绿球、再右键取消；可同时预选多个位置，红青两色可混用。<br>
   <b>查找</b>：在「包含值」里直接写，一个字符＝一期，按书写顺序查（如 788＝连续三期依次 7、8、8；和值两位数用逗号，如 13,14,13）。不写就用快捷勾选框，勾 1 个值＝查这一位所有等于它的期，勾多个＝自动从小到大连续出现。只在这一位里找、不跨位。命中处画成「外环＋浅色内圆」的双环圈（与和值预选圈同款），结果窗常驻在右下角，点哪一项就跳到哪一期、窗口不关；拖动窗头可移动，「清除标记」或刷新页面都会清掉双环。<br>
@@ -7046,6 +7307,338 @@ pkInit();
   });
   setTimeout(()=>{ try { tailRender(); } catch(e){} }, 400);
 })();
+</script>
+<script>
+/* ================= 随手记 · 备注记录 ================= */
+const NOTE_KEY = 'fc3d_notes', NOTE_POS = 'fc3d_note_pos', NOTE_OPEN = 'fc3d_note_open';
+let NOTES = [];
+try{ const a = JSON.parse(localStorage.getItem(NOTE_KEY) || '[]'); if (Array.isArray(a)) NOTES = a; }catch(e){ NOTES = []; }
+
+function noteEsc(s){
+  return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+function noteSave(){
+  try{ localStorage.setItem(NOTE_KEY, JSON.stringify(NOTES.slice(0,300))); }catch(e){}
+}
+function notePad(n){ return (n < 10 ? '0' : '') + n; }
+function noteTime(ts){
+  const d = new Date(ts);
+  return (d.getMonth()+1) + '-' + notePad(d.getDate()) + ' ' + notePad(d.getHours()) + ':' + notePad(d.getMinutes());
+}
+function notePageName(){
+  const t = document.querySelector('#tabbar .tab.on');
+  return t ? t.textContent.trim() : '页面';
+}
+function noteRender(){
+  const box = $('noteList'); if (!box) return;
+  const cnt = $('noteCnt');
+  if (cnt) cnt.textContent = '共 ' + NOTES.length + ' 条 · 只存本机，刷新不丢';
+  if (!NOTES.length){
+    box.innerHTML = '<div class="noteEmpty">还没有备注。<br>点右下「随手记」写一句，点「发送」就落到这里。</div>';
+    return;
+  }
+  box.innerHTML = NOTES.map((n, i) => {
+    const fresh = n.ts && (Date.now() - n.ts < 60000);
+    return '<div class="noteRow' + (fresh ? ' fresh' : '') + '">'
+      + '<span class="tm">' + noteTime(n.ts || Date.now()) + '</span>'
+      + '<span class="src">' + noteEsc(n.src || '页面') + '</span>'
+      + '<p>' + noteEsc(n.text) + '</p>'
+      + (fresh ? '<span class="newt">新</span>' : '')
+      + '<span class="del" data-i="' + i + '">删除</span></div>';
+  }).join('');
+  box.querySelectorAll('.del').forEach(el => {
+    el.onclick = () => { NOTES.splice(+el.dataset.i, 1); noteSave(); noteRender(); toast('已删除'); };
+  });
+}
+
+/* ---- 浮窗 ---- */
+let ntPos = null;
+try{ ntPos = JSON.parse(localStorage.getItem(NOTE_POS) || 'null'); }catch(e){ ntPos = null; }
+function ntPlace(x, y){
+  const w = $('ntWin'); if (!w) return;
+  const ww = w.offsetWidth || 326, wh = w.offsetHeight || 210;
+  x = Math.max(6, Math.min(x, window.innerWidth - ww - 6));
+  y = Math.max(6, Math.min(y, window.innerHeight - wh - 6));
+  w.style.left = x + 'px'; w.style.top = y + 'px';
+  ntPos = { x: x, y: y };
+  try{ localStorage.setItem(NOTE_POS, JSON.stringify(ntPos)); }catch(e){}
+}
+function ntCount(){
+  const t = $('ntText'), c = $('ntCnt');
+  if (t && c) c.textContent = (t.value || '').length + ' / 200';
+}
+function ntOpen(x, y){
+  const w = $('ntWin'); if (!w) return;
+  w.classList.add('on');
+  if (x == null){
+    if (ntPos && typeof ntPos.x === 'number') ntPlace(ntPos.x, ntPos.y);
+    else ntPlace(window.innerWidth - 356, window.innerHeight - 330);
+  } else {
+    ntPlace(x - 40, y - 34);
+  }
+  const pf = $('ntFab'); if (pf) pf.style.display = 'none';
+  setTimeout(()=>{ try{ $('ntText').focus(); }catch(e){} }, 30);
+  try{ localStorage.setItem(NOTE_OPEN, '1'); }catch(e){}
+}
+function ntClose(){
+  const w = $('ntWin'); if (w) w.classList.remove('on');
+  const pf = $('ntFab'); if (pf) pf.style.display = 'flex';
+  try{ localStorage.setItem(NOTE_OPEN, '0'); }catch(e){}
+}
+function ntToggle(){
+  const w = $('ntWin');
+  if (w && w.classList.contains('on')) ntClose(); else ntOpen();
+}
+function ntSendNow(){
+  const t = $('ntText'); if (!t) return;
+  const v = (t.value || '').trim();
+  if (!v) return toast('先写点东西再发送');
+  NOTES.unshift({ ts: Date.now(), src: notePageName(), text: v });
+  noteSave(); t.value = ''; ntCount(); noteRender();
+  toast('已发送到「数据整理 · 备注」');
+}
+(function(){
+  const fab = $('ntFab'), win = $('ntWin');
+  if (!fab || !win) return;
+  /* 小笔：默认贴窗口右下角，按住左键可拖到任意位置 */
+  const PEN_KEY = 'fc3d_pen_pos';
+  let penPos = null;
+  try{ const pv = JSON.parse(localStorage.getItem(PEN_KEY) || 'null'); if (pv && typeof pv.x === 'number') penPos = pv; }catch(e){ penPos = null; }
+  const penApply = ()=>{
+    const w = fab.offsetWidth || 36, h = fab.offsetHeight || 36;
+    let x = penPos ? penPos.x : (window.innerWidth - 22 - w);
+    let y = penPos ? penPos.y : (window.innerHeight - 22 - h);
+    x = Math.max(4, Math.min(window.innerWidth - w - 4, x));
+    y = Math.max(4, Math.min(window.innerHeight - h - 4, y));
+    if (penPos){ penPos.x = x; penPos.y = y; }
+    fab.style.left = x + 'px'; fab.style.top = y + 'px';
+    fab.style.right = 'auto'; fab.style.bottom = 'auto';
+  };
+  penApply();
+  window.addEventListener('resize', penApply);
+
+  let penDrag = null, penMoved = false;
+  fab.addEventListener('mousedown', e=>{
+    if (e.button !== 0) return;
+    const r = fab.getBoundingClientRect();
+    penDrag = { px: e.clientX, py: e.clientY, ox: r.left, oy: r.top };
+    penMoved = false;
+    fab.style.cursor = 'grabbing';
+    e.preventDefault(); e.stopPropagation();
+  });
+  document.addEventListener('mousemove', e=>{
+    if (!penDrag) return;
+    const dx = e.clientX - penDrag.px, dy = e.clientY - penDrag.py;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) penMoved = true;
+    if (!penMoved) return;
+    penPos = { x: penDrag.ox + dx, y: penDrag.oy + dy };
+    penApply();
+  });
+  document.addEventListener('mouseup', e=>{
+    if (!penDrag) return;
+    const wasMoved = penMoved;
+    penDrag = null; penMoved = false;
+    fab.style.cursor = 'pointer';
+    if (wasMoved){
+      try{ localStorage.setItem(PEN_KEY, JSON.stringify(penPos)); }catch(e){}
+    } else {
+      ntOpen();     /* 没拖动 = 点了一下，打开记录框 */
+    }
+  });
+  $('ntX').onclick = ntClose;
+  $('ntSend').onclick = ntSendNow;
+  $('ntClear2').onclick = ()=>{ $('ntText').value = ''; ntCount(); };
+  $('ntText').oninput = ntCount;
+  $('ntText').onkeydown = e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); ntSendNow(); }
+  };
+  /* 拖标题栏 */
+  let drag = null;
+  win.querySelector('.nh').addEventListener('mousedown', e=>{
+    if (e.target.id === 'ntX') return;
+    const r = win.getBoundingClientRect();
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    e.preventDefault();
+  });
+  document.addEventListener('mousemove', e=>{
+    if (!drag) return;
+    ntPlace(e.clientX - drag.dx, e.clientY - drag.dy);
+  });
+  document.addEventListener('mouseup', ()=>{ drag = null; });
+  /* 点页面任意处，窗口跟过去（点窗口自身不动） */
+  document.addEventListener('click', e=>{
+    if (!win.classList.contains('on')) return;
+    if (win.contains(e.target) || e.target === fab) return;
+    ntPlace(e.clientX - 60, e.clientY - 34);
+  }, true);
+  /* 快捷键 Ctrl+Alt+N */
+  document.addEventListener('keydown', e=>{
+    if (e.ctrlKey && e.altKey && (e.key === 'n' || e.key === 'N')){ e.preventDefault(); ntToggle(); }
+  });
+  ntCount();
+  if (localStorage.getItem(NOTE_OPEN) === '1') ntOpen();
+})();
+
+/* ---- 数据整理页按钮 ---- */
+function noteExport(){
+  if (!NOTES.length) return toast('没有备注可导出');
+  const txt = NOTES.map(n => '[' + noteTime(n.ts) + '] ' + (n.src || '') + '\n' + (n.text || '')).join('\n\n');
+  const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  const d = new Date();
+  a.href = URL.createObjectURL(blob);
+  a.download = '备注_' + d.getFullYear() + notePad(d.getMonth()+1) + notePad(d.getDate()) + '.txt';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+  toast('已导出 ' + a.download);
+}
+function noteClearAll(){
+  if (!NOTES.length) return toast('没有备注可清空');
+  if (!confirm('确定清空全部 ' + NOTES.length + ' 条备注？清空后无法恢复。')) return;
+  NOTES = []; noteSave(); noteRender(); toast('备注已清空');
+}
+function omPageOpen(){
+  setTimeout(()=>{ try{ openOmission(); }catch(e){} }, 40);
+}
+(function(){
+  const exp = $('noteExp'), clr = $('noteClear'), omb = $('omOpenBtn');
+  if (exp) exp.onclick = noteExport;
+  if (clr) clr.onclick = noteClearAll;
+  if (omb) omb.onclick = ()=>{ try{ openOmission(); }catch(e){} };
+  noteRender();
+})();
+
+/* ================= 顶部标签：按住拖动换位，顺序存本机 ================= */
+(function(){
+  const bar = document.getElementById('tabbar');
+  if (!bar) return;
+  const KEY = 'fc3d_tab_order';
+  const tabs = ()=> Array.from(bar.querySelectorAll('.tab'));
+
+  /* 恢复上次排好的顺序 */
+  try{
+    const ord = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (Array.isArray(ord) && ord.length){
+      const map = new Map(tabs().map(t=> [t.dataset.pg, t]));
+      ord.forEach(id=>{ const t = map.get(id); if (t){ bar.appendChild(t); map.delete(id); } });
+      map.forEach(t=> bar.appendChild(t));
+    }
+  }catch(e){}
+  const save = ()=>{ try{ localStorage.setItem(KEY, JSON.stringify(tabs().map(t=> t.dataset.pg))); }catch(e){} };
+
+  let drag = null, ph = null, moved = false, supClick = 0;
+
+  bar.addEventListener('mousedown', e=>{
+    if (e.button !== 0) return;
+    const tab = e.target.closest('.tab');
+    if (!tab) return;
+    const r = tab.getBoundingClientRect();
+    drag = { tab, dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, h: r.height, x0: e.clientX, y0: e.clientY };
+    moved = false;
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove', e=>{
+    if (!drag) return;
+    if (!moved){
+      if (Math.abs(e.clientX - drag.x0) < 5 && Math.abs(e.clientY - drag.y0) < 5) return;
+      moved = true;
+      const t = drag.tab;
+      ph = document.createElement('div');
+      ph.className = 'tabPh';
+      ph.style.width = drag.w + 'px';
+      bar.insertBefore(ph, t);
+      t.style.position = 'fixed';
+      t.style.width = drag.w + 'px';
+      t.style.height = drag.h + 'px';
+      t.style.margin = '0';
+      t.style.zIndex = '900';
+      t.style.pointerEvents = 'none';
+      t.classList.add('dragging');
+      document.body.classList.add('tabdrag');
+    }
+    drag.tab.style.left = (e.clientX - drag.dx) + 'px';
+    drag.tab.style.top  = (e.clientY - drag.dy) + 'px';
+
+    /* 按鼠标位置决定落点 */
+    const x = e.clientX;
+    const others = Array.from(bar.children).filter(el=> el !== drag.tab && el !== ph);
+    let done = false;
+    for (const el of others){
+      const r = el.getBoundingClientRect();
+      if (x < r.left + r.width / 2){ bar.insertBefore(ph, el); done = true; break; }
+    }
+    if (!done) bar.appendChild(ph);
+  });
+
+  document.addEventListener('mouseup', ()=>{
+    if (!drag) return;
+    const t = drag.tab;
+    if (moved){
+      t.style.position = ''; t.style.left = ''; t.style.top = '';
+      t.style.width = ''; t.style.height = ''; t.style.margin = '';
+      t.style.zIndex = ''; t.style.pointerEvents = '';
+      t.classList.remove('dragging');
+      if (ph && ph.parentNode) bar.insertBefore(t, ph);
+      if (ph && ph.parentNode) ph.remove();
+      document.body.classList.remove('tabdrag');
+      save();
+      supClick = Date.now();
+    }
+    drag = null; ph = null; moved = false;
+  });
+
+  /* 拖完那一下不要顺带切页 */
+  bar.addEventListener('click', e=>{
+    if (Date.now() - supClick < 300){ e.stopPropagation(); e.preventDefault(); }
+  }, true);
+})();
+</script>
+<script>
+/* ===== 和值 × 跨度 012 路分区表（整页，静态组合生成） ===== */
+let spDone = false;
+function spRender(){
+  if (spDone) return;
+  const box = $('spBody');
+  if (!box) return;
+  const GRP = [
+    { name: '0 路和值（和值除以 3 余 0）', vals: [0,3,6,9,12,15,18,21,24,27], head: '#FFF8E3', cell: '#F3E6BD' },
+    { name: '1 路和值（余 1）',            vals: [1,4,7,10,13,16,19,22,25],   head: '#EAF7EC', cell: '#CFEBD4' },
+    { name: '2 路和值（余 2）',            vals: [2,5,8,11,14,17,20,23,26],   head: '#E7F2FC', cell: '#CCE1F5' }
+  ];
+  const map = {}, seen = {};
+  for (let a = 0; a <= 9; a++) for (let b = 0; b <= 9; b++) for (let c = 0; c <= 9; c++){
+    const arr = [a,b,c].sort((x,y)=> x - y), key = arr.join('-');
+    if (seen[key]) continue;
+    seen[key] = 1;
+    const s = a + b + c, sp = arr[2] - arr[0];
+    (map[s + '|' + sp] = map[s + '|' + sp] || []).push(arr.join(''));
+  }
+  let h = '<div class="spHead"><div class="t">和值 × 跨度 · 012 路分区表</div>'
+        + '<div class="s">列＝和值（按除以 3 的余数分三块）｜行＝跨度（最大号 - 最小号）｜格内＝该和值该跨度的全部组选号码，全表 220 注</div></div>';
+  h += '<div class="spWrap"><table id="spTbl"><colgroup><col style="width:52px">';
+  GRP.forEach(g=> g.vals.forEach(()=> h += '<col>'));
+  h += '</colgroup><thead><tr><th class="corner" rowspan="2">'
+     + '<svg class="ln" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" y1="0" x2="100" y2="100" stroke="#b9c4d4" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>'
+     + '<i class="hv2">和值</i><i class="sp2">跨度</i></th>';
+  GRP.forEach(g=> h += `<th class="grp" colspan="${g.vals.length}" style="background:${g.head}">${g.name}</th>`);
+  h += '</tr><tr>';
+  GRP.forEach(g=> g.vals.forEach(v=> h += `<th class="hv">${v}</th>`));
+  h += '</tr></thead><tbody>';
+  for (let sp = 0; sp <= 9; sp++){
+    h += `<tr><th class="spanH">${sp}</th>`;
+    GRP.forEach(g=> g.vals.forEach(v=>{
+      const list = (sp === 0 && v % 3 !== 0) ? [] : (map[v + '|' + sp] || []);
+      h += `<td class="cell" style="background:${list.length ? g.cell : 'transparent'}">`
+         + list.map(n=> `<span>${n}</span>`).join('') + '</td>';
+    }));
+    h += '</tr>';
+  }
+  h += '</tbody></table></div>'
+     + '<div class="spFoot">跨度 0 只可能是豹子（000 111 … 999），所以只落在 0 路那一块；空格＝该和值取不到这个跨度。全部为历史统计口径，无预测含义。</div>';
+  box.innerHTML = h;
+  spDone = true;
+}
 </script>
 </body>
 </html>
