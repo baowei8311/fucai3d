@@ -1288,7 +1288,7 @@ function buildStats(mode){
       if (!empty){
         for (let i=0;i<3;i++){ if (kind===i){ tc[i]=0; tom[i]=0; } else { tc[i]++; tom[i]=tc[i]; } }
       }
-      map.set(r.t, {kind, tom, omit});
+      map.set(String(r.t), {kind, tom, omit});
     });
   } else if (mode === 'sum'){
     const sc = new Array(28).fill(0);
@@ -1296,14 +1296,14 @@ function buildStats(mode){
     ROWS.forEach(r=>{
       const [sv] = sumSpan(r.b,r.s,r.g);
       if (sv === null){
-        map.set(r.t, {sv:null, tail:null, so:new Array(28).fill(null), to:new Array(10).fill(null)});
+        map.set(String(r.t), {sv:null, tail:null, so:new Array(28).fill(null), to:new Array(10).fill(null)});
         return;
       }
       const tail = sv % 10;
       const so = new Array(28), to = new Array(10);
       for (let k=0;k<28;k++){ if (k===sv){ sc[k]=0; so[k]=0; } else { sc[k]++; so[k]=sc[k]; } }
       for (let t=0;t<10;t++){ if (t===tail){ tcn[t]=0; to[t]=0; } else { tcn[t]++; to[t]=tcn[t]; } }
-      map.set(r.t, {sv, tail, so, to});
+      map.set(String(r.t), {sv, tail, so, to});
     });
   } else {
     const spc = new Array(10).fill(0);
@@ -1328,7 +1328,7 @@ function buildStats(mode){
           for (let j=0;j<n;j++){ if (j===idx){ obj[j]=0; bins.push(0); } else { obj[j]++; bins.push(obj[j]); } }
         });
       }
-      map.set(r.t, {sp, bs, so, bo, bins});
+      map.set(String(r.t), {sp, bs, so, bo, bins});
     });
   }
   stats[mode] = map;
@@ -1932,7 +1932,7 @@ function buildLines(mode){
   } else if (mode==='sum'){
     const a1 = [], a2 = [];
     data.forEach((r,i)=>{
-      const s = st.get(r.t);
+      const s = st.get(String(r.t));
       const y = i*CH+CH/2;
       if (s && s.sv!=null){
         a1.push({x:s.sv*CW+CW/2, y, color:C.dotTeal, r:R_ANY, term:r.t});
@@ -1944,7 +1944,7 @@ function buildLines(mode){
     const bsx = 10*CW + 2*CW*3 + 3*CW;
     const a1 = [], a2 = [];
     data.forEach((r,i)=>{
-      const s = st.get(r.t);
+      const s = st.get(String(r.t));
       const y = i*CH+CH/2;
       a1.push((s && s.sp!=null) ? {x:s.sp*CW+CW/2, y, color:'#499495', r:R_ANY, term:r.t} : null);
       a2.push((s && s.bs!=null) ? {x:bsx+s.bs*CW+CW/2, y, color:'#499495', r:R_ANY, term:r.t} : null);
@@ -2021,7 +2021,7 @@ function paint(){
   lastR0 = r0; lastR1 = r1;
   let L='', R='';
   for (let i=r0;i<=r1;i++){
-    const o = renderRow(view, data[i], i, st.get(data[i].t));
+    const o = renderRow(view, data[i], i, st.get(String(data[i].t)));
     L += o.left; R += o.right;
   }
   leftRows.innerHTML = L;
@@ -2635,7 +2635,10 @@ function unpackRows(s){
   try{ o = JSON.parse(s); }catch(e){ return null; }
   if (Array.isArray(o)) return o.filter(r=> r && r.t);          /* 兼容旧版整对象格式 */
   if (!o || !Array.isArray(o.rows)) return null;
-  return o.rows.map(a=> ({ d:a[0], t:a[1], b:+a[2], s:+a[3], g:+a[4] }));
+  return o.rows.map(a=>{
+    const num = v => (v===''||v===null||v===undefined) ? -1 : +v;
+    return { d:a[0], t:String(a[1]==null?'':a[1]), b:num(a[2]), s:num(a[3]), g:num(a[4]) };
+  });
 }
 function idbPut(text){
   if (!window.indexedDB) return;
@@ -2794,8 +2797,13 @@ function persist(){
 /* 合并两份数据（按期号去重）：旧的一方绝不会把本机已有的新期冲掉 */
 function mergeRows(base, extra){
   const map = new Map();
-  (base || []).forEach(r=>{ if (r && r.t) map.set(r.t, r); });
-  (extra || []).forEach(r=>{ if (r && r.t) map.set(r.t, r); });
+  const put = r => {
+    if (!r || r.t === undefined || r.t === null || r.t === '') return;
+    const t = String(r.t);
+    map.set(t, { d:r.d, t, b:+r.b, s:+r.s, g:+r.g });
+  };
+  (base || []).forEach(put);
+  (extra || []).forEach(put);
   return [...map.values()].sort((x,y)=> x.d===y.d ? (x.t<y.t?-1:1) : (x.d<y.d?-1:1));
 }
 function rebuild(){
